@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "visual_state=unconfigured": { "model": "metromadrid:block/metro_light_unconfigured" },
+    "visual_state=off":          { "model": "metromadrid:block/metro_light_off" },
+    "visual_state=on":           { "model": "metromadrid:block/metro_light_on" }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "metromadrid:block/metro_light_unconfigured",
+    "all": "metromadrid:block/metro_light_unconfigured"
+  }
+}

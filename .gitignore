@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+out/
+
+# Loom / worlds de dev
+run/
+
+# Logs
+logs/
+*.log
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# SO / temporales
+.DS_Store
+*.tmp
+*.bak
+
+# Respaldo local
+restaurar/

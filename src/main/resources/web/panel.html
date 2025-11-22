@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <title>Metro Madrid Minecraft - Centro de Control</title>
+  <style>
+    :root {
+      --bg: #05060a;
+      --bg-card: #0f1621;
+      --border: #1d2633;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2ea043;
+      --accent-strong: #238636;
+      --accent-danger: #da3633;
+      --glow: rgba(46,160,67,0.35);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color-scheme: dark;
+    }
+    html[data-theme="light"] {
+      --bg: #f5f7fb;
+      --bg-card: #ffffff;
+      --border: #dfe4ea;
+      --text: #1c1f26;
+      --muted: #5f6a7d;
+      --accent: #1a7f3c;
+      --accent-strong: #228b45;
+      --accent-danger: #c62828;
+      --glow: rgba(26,127,60,0.18);
+      color-scheme: light;
+    }
+    * { box-sizing:border-box; transition:background 0.25s ease, color 0.25s ease, border 0.25s ease; }
+    body { margin:0; background:var(--bg); color:var(--text); min-height:100vh; overflow:hidden; }
+    header { padding:1rem 2rem; background:var(--bg-card); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:5; }
+    header h2 { margin:0; font-weight:600; letter-spacing:0.08rem; display:flex; align-items:center; gap:0.35rem; }
+    header .stats { display:flex; gap:0.8rem; font-size:0.9rem; color:var(--muted); align-items:center; flex-wrap:wrap; }
+    .stat-pill { background:var(--bg); border:1px solid var(--border); border-radius:999px; padding:0.35rem 0.85rem; display:flex; align-items:center; gap:0.35rem; }
+    .theme-toggle { border:none; background:var(--bg); border:1px solid var(--border); padding:0.4rem 0.9rem; border-radius:999px; color:var(--text); cursor:pointer; font-weight:600; display:flex; align-items:center; gap:0.35rem; }
+    .user-status { font-size:0.85rem; color:var(--muted); }
+    main {
+      display:grid;
+      grid-template-columns:var(--grid-columns, repeat(auto-fit, minmax(420px, 1fr)));
+      grid-auto-rows:var(--grid-row-min, minmax(260px, auto));
+      gap:var(--grid-gap, 1.1rem);
+      padding:1rem 1.2rem 1.4rem;
+      height:calc(100vh - 72px);
+      box-sizing:border-box;
+      overflow:auto;
+    }
+    section { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--card-radius, 18px); padding:var(--card-padding, 1.15rem); display:flex; flex-direction:column; gap:0.75rem; box-shadow:0 25px 60px -35px var(--glow); animation:cardFade 0.4s ease; min-width:0; overflow:auto; }
+    #map { overflow:hidden; }
+    #stations, #groups, #lineEditor, #control, #components, #alerts { max-height: calc(100vh - 180px); }
+    section h3 { margin:0; font-size:1rem; font-weight:600; display:flex; justify-content:space-between; align-items:center; }
+    #stations { grid-row:span 3; overflow:auto; }
+    #stations input { width:100%; padding:0.4rem 0.6rem; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); }
+    #stationList { list-style:none; margin:0; padding:0.4rem 0 0; display:flex; flex-direction:column; gap:0.35rem; }
+    #stationList li { padding:0.45rem 0.55rem; border-radius:10px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:var(--bg); border:1px solid transparent; }
+    #stationList li:hover { border-color:var(--border); transform:translateX(2px); }
+    #stationList li.active { border-color:var(--accent); box-shadow:0 0 0 2px var(--glow); }
+    #stationList li span.count { font-size:0.75rem; color:var(--muted); }
+    table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+    thead th { text-align:left; font-weight:500; color:var(--muted); border-bottom:1px solid var(--border); padding-bottom:0.45rem; }
+    tbody td { padding:0.5rem 0; border-bottom:1px solid var(--border); }
+    button { background:var(--accent-strong); color:#fff; border:none; padding:0.4rem 0.75rem; border-radius:10px; cursor:pointer; font-weight:600; box-shadow:0 18px 35px -25px var(--accent-strong); white-space:nowrap; flex-shrink:0; }
+    button.off { background:var(--accent-danger); box-shadow:0 18px 35px -25px var(--accent-danger); }
+    button:disabled { opacity:0.6; cursor:not-allowed; box-shadow:none; }
+    .intensity { width:120px; accent-color:var(--accent); }
+    .control-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:0.6rem; width:100%; }
+    .control-grid button { width:100%; }
+    #map canvas { flex:1; background:radial-gradient(circle at top, rgba(46,160,67,0.07), transparent 55%), var(--bg); border:1px solid var(--border); border-radius:18px; cursor:grab; }
+    #map canvas:active { cursor:grabbing; }
+    #map footer { display:flex; justify-content:space-between; align-items:center; gap:0.6rem; flex-wrap:wrap; font-size:0.85rem; color:var(--muted); }
+    .map-actions { display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; }
+    .position-controls { display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap; }
+    .position-controls label { font-size:0.8rem; color:var(--muted); display:flex; align-items:center; gap:0.25rem; }
+    .position-controls input { width:90px; padding:0.3rem 0.4rem; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); }
+    .legend-dot { display:inline-flex; width:0.6rem; height:0.6rem; border-radius:50%; margin-right:0.2rem; }
+    #lineEditor input[type=color] { border:none; background:transparent; width:48px; height:32px; padding:0; cursor:pointer; }
+    #lineEditor input[type=text] { width:100%; padding:0.35rem 0.5rem; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); }
+    #manualLinks, #componentsList, #linesList { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0.3rem; font-size:0.85rem; width:100%; }
+    #manualLinks li, #componentsList li, #linesList li { display:flex; justify-content:space-between; align-items:center; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:0.35rem 0.55rem; gap:0.4rem; flex-wrap:wrap; width:100%; }
+    #manualLinks button, #linesList button, .control-grid button { font-size:0.8rem; padding:0.35rem 0.65rem; }
+    .link-controls { display:flex; flex-wrap:wrap; gap:0.4rem; margin-top:0.5rem; width:100%; }
+    .link-controls select, .link-controls input[type=text] { padding:0.35rem 0.5rem; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); min-width:130px; }
+    .link-controls input[type=color] { width:48px; height:36px; border:none; background:transparent; padding:0; }
+    .link-subgroup { display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; }
+    .link-pill { display:flex; align-items:center; gap:0.5rem; flex:1 1 200px; }
+    .link-pill small { color:var(--muted); }
+    .link-dot { width:12px; height:12px; border-radius:50%; border:1px solid var(--border); display:inline-flex; }
+    .hidden { display:none !important; }
+    #alertsList { max-height:200px; overflow:auto; }
+    #alertsList li { align-items:flex-start; }
+    #stationList, #manualLinks, #linesList, #componentsList { max-height:300px; overflow:auto; }
+    #linkTarget { width:100%; padding:0.35rem 0.5rem; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); }
+    #logs, #schedules { grid-column: span 2; }
+    @media (max-width: 980px) {
+      #logs, #schedules { grid-column: span 1; }
+    }
+    .schedule-layout { display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:1rem; align-items:start; }
+    .schedule-card { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:0.9rem; display:flex; flex-direction:column; gap:0.65rem; }
+    .schedule-card-header { font-weight:600; color:var(--muted); display:flex; justify-content:space-between; align-items:center; }
+    .schedule-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0.5rem; max-height:360px; overflow:auto; }
+    .schedule-item { border:1px solid var(--border); border-radius:10px; padding:0.55rem 0.65rem; background:var(--bg-card); display:flex; flex-direction:column; gap:0.35rem; }
+    .schedule-line { display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center; }
+    .schedule-meta { font-size:0.85rem; color:var(--muted); }
+    .schedule-actions { display:flex; gap:0.4rem; flex-wrap:wrap; justify-content:flex-end; }
+    .schedule-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:0.5rem; align-items:end; }
+    .schedule-form label { display:flex; flex-direction:column; gap:0.2rem; font-size:0.9rem; color:var(--muted); }
+    .schedule-form input, .schedule-form select { padding:0.45rem 0.55rem; border-radius:10px; border:1px solid var(--border); background:var(--bg-card); color:var(--text); width:100%; }
+    .badge { background:var(--bg); border:1px solid var(--border); border-radius:999px; padding:0.3rem 0.75rem; font-size:0.82rem; color:var(--muted); }
+    .muted { color:var(--muted); }
+    section:hover { border-color:rgba(46,160,67,0.35); box-shadow:0 28px 70px -42px var(--glow); }
+    button:hover { filter:brightness(1.05); transform:translateY(-1px); }
+    button:active { transform:translateY(0); }
+    header { background:linear-gradient(90deg, rgba(46,160,67,0.08), transparent), var(--bg-card); }
+    body { background:radial-gradient(circle at 20% 20%, rgba(46,160,67,0.06), transparent 30%), radial-gradient(circle at 80% 10%, rgba(218,54,51,0.05), transparent 28%), var(--bg); }
+    .map-open-card { display:flex; flex-direction:column; gap:0.65rem; justify-content:space-between; }
+    .map-open-card p { color:var(--muted); margin:0; font-size:0.9rem; }
+    .overlay-map { position:fixed; inset:0; background:rgba(5,6,10,0.9); display:flex; flex-direction:column; gap:0.6rem; padding:1rem; z-index:12; backdrop-filter:blur(8px); }
+    .overlay-map.hidden { display:none; }
+    .overlay-map header { background:transparent; border:none; padding:0; }
+    .overlay-map .map-shell { flex:1; display:flex; flex-direction:column; gap:0.6rem; }
+    .overlay-map .map-shell canvas { width:100%; height:auto; max-height:70vh; aspect-ratio: 11 / 7; }
+    #diagnosticsIssues { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0.4rem; }
+    #diagnosticsIssues li { border:1px solid var(--border); border-radius:8px; padding:0.5rem 0.7rem; background:var(--bg); }
+    #diagnosticsIssues li.warning { border-color:rgba(218,54,51,0.5); }
+    #diagnosticsIssues li.info { border-color:rgba(46,160,67,0.4); }
+    #diagnosticStations { width:100%; border-collapse:collapse; font-size:0.85rem; }
+    #diagnosticStations thead th { text-align:left; font-weight:500; color:var(--muted); border-bottom:1px solid var(--border); padding:0.3rem 0; }
+    #diagnosticStations tbody td { padding:0.35rem 0; border-bottom:1px solid var(--border); }
+    .overlay { position:fixed; inset:0; background:rgba(5,6,10,0.85); display:flex; align-items:center; justify-content:center; z-index:10; backdrop-filter:blur(6px); }
+    .overlay.hidden { display:none; }
+    .login-card { background:var(--bg-card); border:1px solid var(--border); border-radius:18px; padding:2rem; width:320px; box-shadow:0 30px 60px -40px var(--glow); display:flex; flex-direction:column; gap:1rem; }
+    .login-card input[type=password] { width:100%; border-radius:10px; border:1px solid var(--border); padding:0.5rem 0.6rem; background:var(--bg); color:var(--text); }
+    .login-card button { width:100%; }
+    .login-card small { color:var(--accent-danger); min-height:1rem; display:block; }
+    #splash { position:fixed; inset:0; background:radial-gradient(circle at 20% 20%, rgba(46,160,67,0.3), transparent 45%), var(--bg); display:flex; align-items:center; justify-content:center; z-index:20; transition:opacity 0.7s ease, visibility 0.7s ease; }
+    #splash.hidden { opacity:0; visibility:hidden; }
+    .splash-content { text-align:center; animation:pulse 2s ease infinite; }
+    .splash-content h1 { margin:0; font-size:2.2rem; letter-spacing:0.1em; }
+    #toast { position:fixed; bottom:1rem; right:1rem; background:var(--bg-card); border:1px solid var(--border); padding:0.6rem 0.9rem; border-radius:10px; opacity:0; pointer-events:none; transition:opacity 0.3s ease, transform 0.3s ease; transform:translateY(10px); }
+    #toast.visible { opacity:1; transform:translateY(0); }
+    #panelLogs { position:fixed; left:1rem; bottom:1rem; width:320px; max-height:40vh; overflow:auto; background:rgba(5,6,10,0.9); border:1px solid var(--border); border-radius:12px; padding:0.75rem; color:#ffb347; font-size:0.8rem; box-shadow:0 0 25px rgba(0,0,0,0.5); display:none; }
+    #panelLogs.visible { display:block; }
+    @keyframes pulse { 0%{opacity:0.6;} 50%{opacity:1;} 100%{opacity:0.6;} }
+    @keyframes cardFade { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  </style>
+</head>
+<body>
+  <div id="splash"><div class="splash-content"><h1>METRO · MADRID</h1><p>Inicializando panel...</p></div></div>
+  <div id="loginOverlay" class="overlay hidden">
+    <div class="login-card">
+      <div>
+        <h2>Centro de Control</h2>
+        <p>Introduce usuario y contraseña.</p>
+      </div>
+      <form id="loginForm">
+        <input type="text" id="loginUser" placeholder="Usuario" autocomplete="username" required />
+        <input type="password" id="loginCode" placeholder="Contraseña" autocomplete="current-password" required />
+        <label style="font-size:0.85rem; color:var(--muted);"><input type="checkbox" id="rememberDevice" /> Recordar este dispositivo</label>
+        <button type="submit">Entrar</button>
+        <small id="loginError"></small>
+      </form>
+    </div>
+  </div>
+  <div id="fatalOverlay" class="overlay hidden">
+    <div class="login-card" style="max-width:460px;">
+      <h2 style="margin-top:0;">El panel no pudo iniciar</h2>
+      <p style="color:var(--muted); font-size:0.9rem;">Copia este código y envíalo para depurar el problema.</p>
+      <pre id="fatalText" style="background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:0.75rem; font-size:0.8rem; max-height:220px; overflow:auto; white-space:pre-wrap;"></pre>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button type="button" onclick="copyFatalLog()">Copiar error</button>
+        <button type="button" onclick="closeFatalOverlay()">Ocultar</button>
+        <button type="button" onclick="window.location.reload()">Recargar</button>
+      </div>
+    </div>
+  </div>
+  <header>
+    <h2>Metro Madrid · Panel Web</h2>
+    <div class="stats">
+      <span class="stat-pill">Estaciones <strong id="stationCount">0</strong></span>
+      <span class="stat-pill">Luces <strong id="lightCount">0</strong></span>
+      <span class="stat-pill">Redstone <strong id="redstoneCount">0</strong></span>
+      <span class="user-status" id="userStatus">Sesión no iniciada</span>
+      <button class="theme-toggle" onclick="cycleTheme()"><span id="themeLabel">Auto</span>🌗</button>
+      <button class="theme-toggle" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </header>
+  <main>
+    <section id="stations">
+      <h3><span>Estaciones</span><button onclick="clearStationFilter()">Todas</button></h3>
+      <input type="text" placeholder="Buscar estación..." id="stationSearch" />
+      <ul id="stationList"></ul>
+    </section>
+    <section id="mapCard" class="map-open-card">
+      <div>
+        <h3>Mapa</h3>
+        <p>Abre el mapa grande para navegar y editar posiciones.</p>
+      </div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button type="button" onclick="openMapOverlay()">Abrir mapa</button>
+        <button type="button" onclick="centerOnSelected()">Centrar estación</button>
+      </div>
+    </section>
+    <section id="groups">
+      <h3 id="groupsTitle">Grupos</h3>
+      <table>
+        <thead>
+          <tr><th>Grupo</th><th>Tipo</th><th>Intensidad</th><th>Acción</th></tr>
+        </thead>
+        <tbody id="groupsBody"></tbody>
+      </table>
+    </section>
+    <section id="components">
+      <h3>Componentes</h3>
+      <ul id="componentsList"></ul>
+    </section>
+    <section id="diagnostics">
+      <h3>Diagnósticos de red</h3>
+      <small id="diagnosticsMeta" class="muted">Cargando...</small>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:0.8rem;">
+        <div>
+          <strong>Incidencias</strong>
+          <ul id="diagnosticsIssues"></ul>
+        </div>
+        <div>
+          <strong>Resumen estaciones</strong>
+          <table id="diagnosticStations">
+            <thead><tr><th>Estación</th><th>Luces</th><th>Redstone</th><th>Inactivas</th></tr></thead>
+            <tbody id="diagnosticStationsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="lineEditor">
+      <h3>Líneas y enlaces</h3>
+      <div>
+        <strong>Líneas asignadas</strong>
+        <ul id="linesList" style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0.35rem;"></ul>
+      </div>
+      <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+        <label style="flex:1;">Nombre
+          <input type="text" id="newLineName" placeholder="Línea" />
+        </label>
+        <label>Color
+          <input type="color" id="newLineColor" value="#ffd159" />
+        </label>
+        <button onclick="addLine()">Añadir línea</button>
+      </div>
+      <div>
+        <strong>Enlaces manuales</strong>
+        <ul id="manualLinks"></ul>
+        <div class="link-controls">
+          <select id="linkTarget"></select>
+          <select id="linkMode">
+            <option value="line">Usar línea existente</option>
+            <option value="manual">Manual</option>
+          </select>
+          <div class="link-subgroup" id="lineSelectGroup">
+            <select id="linkLineSelect"></select>
+          </div>
+          <div class="link-subgroup" id="manualGroup">
+            <input type="text" id="linkLineLabel" placeholder="Nombre manual" />
+            <input type="color" id="linkColor" value="#ffd159" />
+          </div>
+          <button onclick="addManualLink()">Añadir enlace</button>
+        </div>
+      </div>
+    </section>
+    <section id="control">
+      <h3>Centro de control</h3>
+      <p id="maintenanceStatus" style="color:var(--muted); font-size:0.85rem;">Selecciona una estación.</p>
+      <label style="font-size:0.85rem; color:var(--muted);">Intensidad masiva: <input type="number" id="bulkIntensity" min="0" max="15" value="15" style="width:60px; margin-left:0.4rem;" /></label>
+      <label style="font-size:0.85rem; color:var(--muted);">Nota mantenimiento: <input type="text" id="maintenanceNote" placeholder="Motivo" style="margin-left:0.4rem; width:220px;" /></label>
+      <div class="control-grid">
+        <button onclick="quickAction('on')">Encender estación</button>
+        <button class="off" onclick="quickAction('off')">Apagar estación</button>
+        <button onclick="quickAction('toggle')">Alternar estado</button>
+        <button onclick="setMaintenance(true)">Activar mantenimiento</button>
+        <button class="off" onclick="setMaintenance(false)">Desactivar mantenimiento</button>
+      </div>
+    </section>
+    <section id="alerts">
+      <h3>Alertas</h3>
+      <ul id="alertsList" style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0.45rem;"></ul>
+    </section>
+    <section id="logs">
+      <h3 style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Logs</span>
+        <input type="text" id="logSearch" placeholder="Filtrar..." style="width:180px; padding:0.35rem 0.55rem; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text);" />
+      </h3>
+      <small style="color:var(--muted);">Mostrando los últimos 10.</small>
+      <ul id="logsList" style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0.35rem; max-height:240px; overflow:auto;"></ul>
+    </section>
+    <section id="schedules">
+      <h3>Temporizadores <span id="scheduleServerTime" class="badge">Hora servidor --:--</span></h3>
+      <div class="schedule-layout">
+        <div class="schedule-card">
+          <div class="schedule-card-header">Activos</div>
+          <ul id="schedulesList" class="schedule-list"></ul>
+        </div>
+        <div class="schedule-card">
+          <div class="schedule-card-header">Crear / probar</div>
+          <div class="schedule-form">
+            <label>Modo
+              <select id="scheduleMode">
+                <option value="interval">Cada X minutos</option>
+                <option value="daily">Diario a HH:MM</option>
+              </select>
+            </label>
+            <label>Minutos
+              <input type="number" id="scheduleInterval" min="1" max="1440" value="5" placeholder="Minutos" />
+            </label>
+            <label>Hora
+              <input type="time" id="scheduleTime" value="12:00" />
+            </label>
+            <label>Ámbito
+              <select id="scheduleScope">
+                <option value="all">Toda la red</option>
+                <option value="station">Estación</option>
+                <option value="group">Grupo</option>
+              </select>
+            </label>
+            <label>Estaciones (coma)
+              <input type="text" id="scheduleStation" placeholder="Ej: SOL,ATOCHA" />
+            </label>
+            <label>Grupos (coma)
+              <input type="text" id="scheduleGroup" placeholder="Ej: G1,G2" />
+            </label>
+            <label>Acción
+              <select id="scheduleAction">
+                <option value="on">Encender</option>
+                <option value="off">Apagar</option>
+                <option value="toggle">Alternar</option>
+              </select>
+            </label>
+            <label>Intensidad
+              <input type="number" id="scheduleIntensity" min="0" max="15" value="15" />
+            </label>
+          </div>
+          <div class="schedule-actions">
+            <button type="button" onclick="testScheduleInline()">Probar</button>
+            <button type="button" onclick="createSchedule()">Crear</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="toast"></div>
+  <div id="panelLogs"></div>
+  <div id="mapOverlay" class="overlay-map hidden">
+    <header>
+      <div style="display:flex; gap:0.6rem; align-items:center; justify-content:space-between;">
+        <h2 style="margin:0;">Mapa de estaciones</h2>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" onclick="closeMapOverlay()">Cerrar</button>
+          <button type="button" onclick="centerOnSelected()">Centrar estación</button>
+        </div>
+      </div>
+    </header>
+    <div class="map-shell">
+      <canvas id="mapCanvas" width="1100" height="720"></canvas>
+      <footer style="display:flex; justify-content:space-between; align-items:center; gap:0.6rem; flex-wrap:wrap; font-size:0.9rem; color:var(--muted);">
+        <span><span class="legend-dot" style="background:#ffd159;"></span>Luz · <span class="legend-dot" style="background:#f85149;"></span>Redstone</span>
+        <div class="map-actions">
+          <span id="mapSubtitle">Mostrando todas las estaciones</span>
+          <div class="position-controls">
+            <label>X <input type="number" id="positionX" step="0.1" /></label>
+            <label>Z <input type="number" id="positionZ" step="0.1" /></label>
+            <button type="button" onclick="savePosition()">Guardar posición</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+  <div id="alertOverlay" class="overlay hidden">
+    <div class="login-card" style="max-width:520px;">
+      <h2 id="alertTitle">Alerta</h2>
+      <p id="alertBody" style="white-space:pre-wrap;"></p>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button type="button" id="alertResolveBtn">Resolver y eliminar</button>
+        <button type="button" onclick="closeAlert()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    var groupsCache = {};
+    var stationMeta = {};
+    var alertsCache = [];
+    var logsCache = [];
+    var logSearchTerm = '';
+    var schedulesCache = [];
+    var diagnosticsCache = {};
+    var layoutSettings = {};
+    var authToken = localStorage.getItem('metroToken') || sessionStorage.getItem('metroToken');
+    var themePreference = localStorage.getItem('metroTheme') || 'auto';
+    var refreshHandle = null;
+    var mapNodes = {};
+    var mapWorldNodes = {};
+    var mapSegments = [];
+    var stationComponents = {};
+    var stationComponentsRaw = {};
+    var selectedStation = null;
+    var stationFilter = '';
+    var mapCanvas;
+    var lastLineOptions = [];
+    const mapState = { scale: 1, translateX: 0, translateY: 0, dragging: false, lastX: 0, lastY: 0 };
+
+    const splash = document.getElementById('splash');
+    const loginOverlay = document.getElementById('loginOverlay');
+    const loginForm = document.getElementById('loginForm');
+    const loginError = document.getElementById('loginError');
+    const toast = document.getElementById('toast');
+    const logPanel = document.getElementById('panelLogs');
+    const fatalOverlay = document.getElementById('fatalOverlay');
+    const fatalText = document.getElementById('fatalText');
+    const alertOverlay = document.getElementById('alertOverlay');
+    const alertTitle = document.getElementById('alertTitle');
+    const alertBody = document.getElementById('alertBody');
+    const alertResolveBtn = document.getElementById('alertResolveBtn');
+    let splashTimer = setTimeout(() => {
+      hideSplash();
+      showLog('El panel tarda demasiado. Revisa los logs o recarga.');
+    }, 10000);
+    document.getElementById('stationSearch').addEventListener('input', (e) => setStationFilter(e.target.value));
+    const logSearchInput = document.getElementById('logSearch');
+    if (logSearchInput) {
+      logSearchInput.addEventListener('input', (e) => {
+        logSearchTerm = e.target.value || '';
+        renderLogs();
+      });
+    }
+    loginForm.addEventListener('submit', (e) => { e.preventDefault(); attemptLogin(); });
+    const linkModeEl = document.getElementById('linkMode');
+    if (linkModeEl) {
+      linkModeEl.addEventListener('change', updateLinkModeUI);
+    }
+    const linkLineSelectEl = document.getElementById('linkLineSelect');
+    if (linkLineSelectEl) {
+      linkLineSelectEl.addEventListener('change', updateLinkModeUI);
+    }
+
+    function showSplash() {
+      splash.classList.remove('hidden');
+      if (splashTimer) clearTimeout(splashTimer);
+      splashTimer = setTimeout(() => {
+        hideSplash();
+        showLog('El panel no respondió a tiempo.');
+      }, 10000);
+    }
+    function showLogin() { loginOverlay.classList.remove('hidden'); document.getElementById('userStatus').textContent = 'Sesión requerida'; }
+    function hideLogin() { loginOverlay.classList.add('hidden'); loginError.textContent = ''; }
+    function hideSplash() {
+      splash.classList.add('hidden');
+      if (splashTimer) {
+        clearTimeout(splashTimer);
+        splashTimer = null;
+      }
+    }
+
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      if (theme === 'auto') {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        html.dataset.theme = mq.matches ? 'dark' : 'light';
+        mq.onchange = e => { if (themePreference === 'auto') html.dataset.theme = e.matches ? 'dark' : 'light'; };
+        document.getElementById('themeLabel').textContent = 'Auto';
+      } else {
+        html.dataset.theme = theme;
+        document.getElementById('themeLabel').textContent = theme === 'dark' ? 'Noche' : 'Día';
+      }
+      updatePositionInputs();
+    }
+
+    function renderComponents() {
+      const list = document.getElementById('componentsList');
+      if (!list) return;
+      list.innerHTML = '';
+      if (!selectedStation) {
+        const li = document.createElement('li');
+        li.textContent = 'Selecciona una estación';
+        list.appendChild(li);
+        return;
+      }
+      const comps = stationComponentsRaw[selectedStation] || [];
+      if (!comps.length) {
+        const li = document.createElement('li');
+        li.textContent = 'Sin componentes registrados';
+        list.appendChild(li);
+        return;
+      }
+      comps.forEach(comp => {
+        const li = document.createElement('li');
+        const typeLabel = comp.type === 'light' ? 'Luz' : 'Redstone';
+        li.innerHTML = `<span>${typeLabel} (${comp.groupId || '-'})</span><span>${Math.round(comp.worldX)}, ${Math.round(comp.worldZ)}</span>`;
+        list.appendChild(li);
+      });
+    }
+
+    function updatePositionInputs() {
+      try {
+        const inputX = document.getElementById('positionX');
+        const inputZ = document.getElementById('positionZ');
+        if (!inputX || !inputZ) return;
+        const station = window.selectedStation || null;
+        if (!station) {
+          inputX.value = '';
+          inputZ.value = '';
+          inputX.disabled = true;
+          inputZ.disabled = true;
+          return;
+        }
+        inputX.disabled = false;
+        inputZ.disabled = false;
+        const metaStore = window.stationMeta || {};
+        const worldStore = window.mapWorldNodes || {};
+        const meta = metaStore[station] || {};
+        const manualX = meta.manualX;
+        const manualZ = meta.manualZ;
+        const world = worldStore[station];
+        const fallbackX = world ? world.worldX : '';
+        const fallbackZ = world ? world.worldZ : '';
+        inputX.value = manualX != null ? manualX : (fallbackX != null ? fallbackX : '');
+        inputZ.value = manualZ != null ? manualZ : (fallbackZ != null ? fallbackZ : '');
+      } catch (err) {
+        console.error('updatePositionInputs error', err);
+        showLog('Error al preparar coordenadas: ' + err.message);
+      }
+    }
+
+    window.savePosition = async () => {
+      if (!selectedStation) {
+        showToast('Selecciona una estación', true);
+        return;
+      }
+      const inputX = document.getElementById('positionX');
+      const inputZ = document.getElementById('positionZ');
+      const payload = { stationId: selectedStation };
+      if (inputX.value !== '' && inputZ.value !== '') {
+        const x = Number(inputX.value);
+        const z = Number(inputZ.value);
+        if (Number.isNaN(x) || Number.isNaN(z)) {
+          showToast('Coordenadas inválidas', true);
+          return;
+        }
+        payload.x = x;
+        payload.z = z;
+      }
+      try {
+        await sendAuthorized('/api/setStationPosition', payload);
+        showToast('Posición actualizada');
+        loadData();
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    function cycleTheme() {
+      const order = ['auto','dark','light'];
+      const next = order[(order.indexOf(themePreference) + 1) % order.length];
+      themePreference = next;
+      localStorage.setItem('metroTheme', next);
+      applyTheme(next);
+    }
+
+    applyTheme(themePreference);
+
+    function persistToken(token, remember) {
+      localStorage.removeItem('metroToken');
+      sessionStorage.removeItem('metroToken');
+      if (!token) return;
+      (remember ? localStorage : sessionStorage).setItem('metroToken', token);
+    }
+
+    async function attemptLogin() {
+      const ready = await ensureWorldReady();
+      if (!ready) return;
+      const user = document.getElementById('loginUser').value.trim();
+      const code = document.getElementById('loginCode').value.trim();
+      const remember = document.getElementById('rememberDevice').checked;
+      loginError.textContent = '';
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: user, password: code })
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        authToken = data.token;
+        persistToken(authToken, remember);
+        hideLogin();
+        document.getElementById('userStatus').textContent = remember ? `Sesión de ${user} recordada` : `Sesión de ${user}`;
+        showToast('Bienvenido al centro de control');
+        startDataLoop();
+      } catch (err) {
+        loginError.textContent = 'Usuario o contraseña incorrectos';
+        console.error(err);
+      }
+    }
+
+    async function logout() {
+      if (authToken) {
+        await fetch('/api/logout', { method:'POST', headers:{'X-Auth-Token': authToken} });
+      }
+      authToken = null;
+      persistToken(null, false);
+      clearInterval(refreshHandle);
+      showLogin();
+    }
+
+    function authorizedFetch(url, options = {}) {
+      if (!authToken) {
+        showLogin();
+        return Promise.reject(new Error('Sin sesión'));
+      }
+      options.headers = options.headers || {};
+      options.headers['X-Auth-Token'] = authToken;
+      return fetch(url, options).then(async res => {
+        if (res.status === 401) {
+          await logout();
+          throw new Error('Sesión expirada');
+        }
+        return res;
+      });
+    }
+
+    async function fetchJsonAuth(url) {
+      const res = await authorizedFetch(url);
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    }
+
+    async function sendAuthorized(url, payload, method='POST') {
+      const res = await authorizedFetch(url, {
+        method,
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    }
+
+    async function startDataLoop() {
+      hideLogin();
+      showSplash();
+      clearInterval(refreshHandle);
+      await loadData();
+      refreshHandle = setInterval(loadData, 5000);
+    }
+
+    function reportFatal(message) {
+      showLog(message);
+      hideSplash();
+      if (fatalText && fatalOverlay) {
+        fatalText.textContent = message;
+        fatalOverlay.classList.remove('hidden');
+      }
+    }
+
+    window.copyFatalLog = async () => {
+      if (!fatalText) return;
+      try {
+        await navigator.clipboard.writeText(fatalText.textContent);
+        showToast('Error copiado');
+      } catch (err) {
+        showToast('No se pudo copiar', true);
+      }
+    };
+
+    window.closeFatalOverlay = () => {
+      if (fatalOverlay) fatalOverlay.classList.add('hidden');
+    };
+
+    window.addEventListener('error', (event) => {
+      const details = event && event.error ? event.error.message : event.message;
+      reportFatal('Error JS: ' + details + ' @ ' + event.lineno + ':' + event.colno);
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+      const reason = event && event.reason ? event.reason : 'Rechazo desconocido';
+      reportFatal('Promesa sin manejar: ' + reason);
+    });
+
+    async function loadData() {
+      if (!authToken) return;
+      try {
+        const [groups, blocks, summary, metadata, alerts, logs, schedules, layout, diagnostics] = await Promise.all([
+          fetchJsonAuth('/api/groups'),
+          fetchJsonAuth('/api/blocks'),
+          fetchJsonAuth('/api/summary'),
+          fetchJsonAuth('/api/stationMetadata'),
+          fetchJsonAuth('/api/alerts'),
+          fetchJsonAuth('/api/logs'),
+          fetchJsonAuth('/api/schedules'),
+          fetchJsonAuth('/api/layout'),
+          fetchJsonAuth('/api/diagnostics')
+        ]);
+        groupsCache = groups;
+        stationMeta = metadata || {};
+        alertsCache = alerts || [];
+        logsCache = logs || [];
+        schedulesCache = schedules || [];
+        layoutSettings = layout || {};
+        diagnosticsCache = diagnostics || {};
+        applyLayoutSettings(layoutSettings);
+        renderStations(groups);
+        buildMapGeometry(blocks);
+        renderSummary(summary);
+        renderAlerts();
+        renderLogs();
+        renderSchedules();
+        renderLineEditor();
+        renderMaintenanceStatus();
+        renderDiagnostics();
+        renderComponents();
+        updatePositionInputs();
+        renderMap();
+        hideSplash();
+      } catch (err) {
+        console.error(err);
+        const msg = err && err.message ? err.message : String(err);
+        if (msg.includes('sin mundo')) {
+          reportFatal('El servidor no tiene un mundo cargado (estás en el menú). Entra a un mundo para usar el panel.');
+        } else {
+          reportFatal('Error cargando datos: ' + err);
+        }
+      }
+    }
+
+    function renderStations(data) {
+      const stations = Object.keys(data).sort();
+      if (!selectedStation || !data[selectedStation]) {
+        selectedStation = stations[0] || null;
+      }
+      const list = document.getElementById('stationList');
+      const filter = stationFilter.trim().toUpperCase();
+      const filtered = stations.filter(name => name.includes(filter));
+      list.innerHTML = '';
+      filtered.forEach(name => {
+        const li = document.createElement('li');
+        li.className = name === selectedStation ? 'active' : '';
+        const groupsCount = Object.keys(data[name] || {}).length;
+        li.innerHTML = `<span>${name}</span><span class="count">${groupsCount}</span>`;
+        li.onclick = () => selectStation(name);
+        list.appendChild(li);
+      });
+      document.getElementById('stationCount').textContent = stations.length;
+      renderGroups();
+      populateLinkTargets(stations);
+      renderMaintenanceStatus();
+    }
+
+    function renderGroups() {
+      const title = document.getElementById('groupsTitle');
+      const body = document.getElementById('groupsBody');
+      body.innerHTML = '';
+      if (!selectedStation || !groupsCache[selectedStation]) {
+        title.textContent = 'Grupos';
+        document.getElementById('mapSubtitle').textContent = 'Mostrando todas las estaciones';
+        return;
+      }
+      title.textContent = `Grupos · ${selectedStation}`;
+      document.getElementById('mapSubtitle').textContent = `Filtrado por ${selectedStation}`;
+      const stationGroups = groupsCache[selectedStation];
+      Object.entries(stationGroups).forEach(([groupId, info]) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${groupId}</td>
+          <td>${info.type}</td>
+          <td>${info.type === 'light' ? intensityInput(info.intensity, selectedStation, groupId) : '-'}</td>
+          <td>${actionButtons(info, selectedStation, groupId)}</td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    function intensityInput(value, station, groupId) {
+      const key = `${station}-${groupId}`;
+      return `
+        <input type="range" min="0" max="15" value="${value}" class="intensity"
+               id="slider-${key}"
+               oninput="updateIntensityValue(this, '${station}', '${groupId}')">
+        <span id="val-${key}">${value}</span>
+      `;
+    }
+
+    function actionButtons(info, station, groupId) {
+      const sliderQuery = `[name=slider-${station}-${groupId}]`;
+      const nextState = !info.on;
+    const intensityExpr = info.type === 'light'
+        ? `sliderValue('${station}','${groupId}',${info.intensity})`
+        : '15';
+      return `
+        <button onclick="sendUpdate('${station}','${groupId}',${nextState}, ${intensityExpr})"
+          class="${info.on ? 'off' : ''}">
+          ${info.on ? 'Apagar' : 'Encender'}
+        </button>
+      `;
+    }
+
+    window.updateIntensityValue = (input, station, groupId) => {
+      const label = document.getElementById(`val-${station}-${groupId}`);
+      if (label) label.textContent = input.value;
+    };
+
+    function sliderValue(station, groupId, fallback) {
+      const slider = document.getElementById(`slider-${station}-${groupId}`);
+      return slider ? slider.value : fallback;
+    }
+
+    window.sendUpdate = async (station, group, on, intensity) => {
+      try {
+        await sendAuthorized('/api/updateGroup', { stationId: station, groupId: group, on, intensity: Number(intensity) });
+        showToast(`Actualizado ${station}/${group}`);
+        loadData();
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    window.selectStation = (station) => {
+      selectedStation = station;
+      renderStations(groupsCache);
+      renderLineEditor();
+      renderMaintenanceStatus();
+      renderComponents();
+      updatePositionInputs();
+      renderMap();
+    };
+
+    window.setStationFilter = (value) => {
+      stationFilter = value || '';
+      renderStations(groupsCache);
+    };
+
+    window.clearStationFilter = () => {
+      stationFilter = '';
+      document.getElementById('stationSearch').value = '';
+      selectedStation = null;
+      renderStations(groupsCache);
+      renderLineEditor();
+      renderMaintenanceStatus();
+      renderComponents();
+      updatePositionInputs();
+      renderMap();
+    };
+
+    function renderSummary(summary) {
+      document.getElementById('lightCount').textContent = `${summary.lightsOn}/${summary.lightsTotal}`;
+      document.getElementById('redstoneCount').textContent = `${summary.redstoneOn}/${summary.redstoneTotal}`;
+      const stamp = summary.recentUpdate ? new Date(summary.recentUpdate).toLocaleTimeString() : '-';
+      const serverNow = summary.serverTime ? new Date(summary.serverTime).toLocaleTimeString() : '-';
+      document.getElementById('userStatus').textContent = `Última actualización ${stamp} · Hora servidor ${serverNow}`;
+      const serverBadge = document.getElementById('scheduleServerTime');
+      if (serverBadge) serverBadge.textContent = `Hora servidor ${serverNow}`;
+    }
+
+    function applyLayoutSettings(cfg) {
+      if (!cfg) return;
+      const root = document.documentElement;
+      if (cfg.gridColumns) root.style.setProperty('--grid-columns', cfg.gridColumns);
+      if (cfg.gridRowMin) root.style.setProperty('--grid-row-min', cfg.gridRowMin);
+      if (cfg.gridGap) root.style.setProperty('--grid-gap', cfg.gridGap);
+      if (cfg.cardRadius) root.style.setProperty('--card-radius', cfg.cardRadius);
+      if (cfg.cardPadding) root.style.setProperty('--card-padding', cfg.cardPadding);
+      if (cfg.sections) {
+        Object.entries(cfg.sections).forEach(([id, conf]) => applySectionLayout(id, conf));
+      }
+    }
+
+    function applySectionLayout(id, conf) {
+      const el = document.getElementById(id);
+      if (!el || !conf) return;
+      if (conf.order !== undefined) el.style.order = conf.order;
+      if (conf.gridColumn) el.style.gridColumn = conf.gridColumn;
+      if (conf.gridRow) el.style.gridRow = conf.gridRow;
+      if (conf.minHeight) el.style.minHeight = conf.minHeight;
+      if (conf.maxHeight) el.style.maxHeight = conf.maxHeight;
+      if (conf.height) el.style.height = conf.height;
+      if (conf.width) el.style.width = conf.width;
+    }
+
+    function openAlert(alert) {
+      if (!alertOverlay) return;
+      alertTitle.textContent = `${alert.user} @ ${alert.x},${alert.y},${alert.z}`;
+      alertBody.textContent = alert.reason || '';
+      alertResolveBtn.onclick = () => resolveAlert(alert.id);
+      alertOverlay.classList.remove('hidden');
+    }
+
+    function closeAlert() {
+      if (alertOverlay) alertOverlay.classList.add('hidden');
+    }
+
+    async function resolveAlert(id) {
+      try {
+        await sendAuthorized('/api/resolveAlert', { id });
+        alertsCache = alertsCache.filter(a => a.id !== id);
+        renderAlerts();
+        closeAlert();
+        showToast('Alerta resuelta');
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo resolver', true);
+      }
+    }
+
+    function renderAlerts() {
+      const list = document.getElementById('alertsList');
+      list.innerHTML = '';
+      if (!alertsCache.length) {
+        const li = document.createElement('li');
+        li.textContent = 'Sin alertas';
+        list.appendChild(li);
+        return;
+      }
+      alertsCache.slice(0, 6).forEach(alert => {
+        const li = document.createElement('li');
+        li.style.display = 'flex';
+        li.style.flexDirection = 'column';
+        li.style.gap = '0.2rem';
+        li.innerHTML = `<strong>${alert.user}</strong> · ${new Date(alert.created || Date.now()).toLocaleTimeString()} · ${alert.dimension || ''}<br>XYZ ${alert.x},${alert.y},${alert.z}`;
+        const btnRow = document.createElement('div');
+        btnRow.style.display = 'flex';
+        btnRow.style.gap = '0.35rem';
+        const viewBtn = document.createElement('button');
+        viewBtn.textContent = 'Ver';
+        viewBtn.onclick = () => openAlert(alert);
+        const resolveBtn = document.createElement('button');
+        resolveBtn.textContent = 'Resolver y eliminar';
+        resolveBtn.className = 'off';
+        resolveBtn.onclick = () => resolveAlert(alert.id);
+        btnRow.appendChild(viewBtn);
+        btnRow.appendChild(resolveBtn);
+        li.appendChild(btnRow);
+        list.appendChild(li);
+      });
+    }
+
+    function renderLogs() {
+      const list = document.getElementById('logsList');
+      if (!list) return;
+      list.innerHTML = '';
+      if (!logsCache.length) {
+        const li = document.createElement('li');
+        li.textContent = 'Sin eventos';
+        list.appendChild(li);
+        return;
+      }
+      const term = (logSearchTerm || '').trim().toLowerCase();
+      let items = logsCache.slice().reverse();
+      if (term) {
+        items = items.filter(log => {
+          const haystack = `${log.user || ''} ${log.action || ''} ${log.detail || ''}`.toLowerCase();
+          return haystack.includes(term);
+        }).slice(0, 50);
+      } else {
+        items = items.slice(0, 10);
+      }
+      if (!items.length) {
+        const li = document.createElement('li');
+        li.textContent = 'Sin resultados';
+        list.appendChild(li);
+        return;
+      }
+      items.forEach(log => {
+        const time = new Date(log.timestamp || Date.now()).toLocaleTimeString();
+        const li = document.createElement('li');
+        li.style.padding = '0.3rem 0.5rem';
+        li.style.background = 'var(--bg)';
+        li.style.border = '1px solid var(--border)';
+        li.style.borderRadius = '8px';
+        li.innerHTML = `<strong>${log.user || 'system'}</strong> · ${time}<br>${log.action || ''} · <span style="color:var(--muted);">${log.detail || ''}</span>`;
+        list.appendChild(li);
+      });
+    }
+
+    function renderSchedules() {
+      const list = document.getElementById('schedulesList');
+      if (!list) return;
+      list.innerHTML = '';
+      if (!schedulesCache.length) {
+        const li = document.createElement('li');
+        li.className = 'muted';
+        li.textContent = 'Sin temporizadores';
+        list.appendChild(li);
+        return;
+      }
+      schedulesCache.forEach(s => {
+        const li = document.createElement('li');
+        li.className = 'schedule-item';
+        const mode = s.mode === 'interval' ? `Cada ${s.intervalMinutes} min` : `Diario ${String(s.hour).padStart(2,'0')}:${String(s.minute).padStart(2,'0')}`;
+        const scope = s.scope === 'all' ? 'Toda la red' : s.scope === 'station'
+          ? `Estación ${s.stationId}` : `Grupo ${s.stationId}/${s.groupId}`;
+        const next = s.nextRun ? new Date(s.nextRun).toLocaleTimeString() : 'Pendiente';
+        li.innerHTML = `
+          <div class="schedule-line"><strong>${mode}</strong><span>${scope}</span></div>
+          <div class="schedule-meta">Acción: ${s.action} (${s.intensity}) · Próx: ${next}</div>
+        `;
+        const btnRow = document.createElement('div');
+        btnRow.className = 'schedule-actions';
+        const testBtn = document.createElement('button');
+        testBtn.type = 'button';
+        testBtn.textContent = 'Probar';
+        testBtn.onclick = () => testScheduleExisting(s.id);
+        const btn = document.createElement('button');
+        btn.textContent = 'Eliminar';
+        btn.className = 'off';
+        btn.onclick = () => deleteSchedule(s.id);
+        btnRow.appendChild(testBtn);
+        btnRow.appendChild(btn);
+        li.appendChild(btnRow);
+        list.appendChild(li);
+      });
+    }
+
+    function renderDiagnostics() {
+      const issuesList = document.getElementById('diagnosticsIssues');
+      const tableBody = document.getElementById('diagnosticStationsBody');
+      const metaLabel = document.getElementById('diagnosticsMeta');
+      if (!issuesList || !tableBody) return;
+      issuesList.innerHTML = '';
+      tableBody.innerHTML = '';
+      const diag = diagnosticsCache || {};
+      const issues = Array.isArray(diag.issues) ? diag.issues : [];
+      const stations = Array.isArray(diag.stations) ? diag.stations : [];
+      const stamp = diag.generatedAt ? new Date(diag.generatedAt).toLocaleTimeString() : '-';
+      if (metaLabel) metaLabel.textContent = `Actualizado ${stamp} · ${issues.length} incidencias`;
+      if (!issues.length) {
+        const li = document.createElement('li');
+        li.textContent = 'Sin incidencias';
+        issuesList.appendChild(li);
+      } else {
+        issues.slice(0, 8).forEach(issue => {
+          const li = document.createElement('li');
+          li.className = issue.severity || '';
+          li.innerHTML = `<strong>${issue.title || 'Incidencia'}</strong> · ${issue.stationId || '-'}<br><span class="muted">${issue.detail || ''}</span>`;
+          issuesList.appendChild(li);
+        });
+      }
+      stations.slice(0, 8).forEach(stat => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${stat.stationId}</td>
+          <td>${stat.lightsOn}/${stat.lightsTotal}</td>
+          <td>${stat.redstoneOn}/${stat.redstoneTotal}</td>
+          <td>${stat.disabled || 0}</td>
+        `;
+        tableBody.appendChild(tr);
+      });
+    }
+
+    function readScheduleForm() {
+      const mode = document.getElementById('scheduleMode').value;
+      const interval = mode === 'interval' ? Number(document.getElementById('scheduleInterval').value || 5) : 0;
+      const timeVal = document.getElementById('scheduleTime').value || '12:00';
+      const [hour, minute] = timeVal.split(':').map(v => Number(v) || 0);
+      const scope = document.getElementById('scheduleScope').value;
+      const station = document.getElementById('scheduleStation').value.trim().toUpperCase();
+      const group = document.getElementById('scheduleGroup').value.trim().toUpperCase();
+      const action = document.getElementById('scheduleAction').value;
+      const intensity = Number(document.getElementById('scheduleIntensity').value || 15);
+      if (scope === 'station' && !station) { showToast('Estación requerida', true); return null; }
+      if (scope === 'group' && (!station || !group)) { showToast('Estación y grupo requeridos', true); return null; }
+      return { mode, interval, hour, minute, scope, stationId: station, groupId: group, action, intensity };
+    }
+
+    async function createSchedule() {
+      const payload = readScheduleForm();
+      if (!payload) return;
+      try {
+        await sendAuthorized('/api/schedules', payload);
+        showToast('Temporizador creado');
+        loadData();
+      } catch (err) {
+        console.error(err);
+        showToast('Error creando temporizador', true);
+      }
+    }
+
+    async function deleteSchedule(id) {
+      try {
+        await sendAuthorized('/api/schedules', { id }, 'DELETE');
+        showToast('Temporizador eliminado');
+        loadData();
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo eliminar', true);
+      }
+    }
+
+    async function testScheduleExisting(id) {
+      try {
+        await sendAuthorized('/api/testSchedule', { id });
+        showToast('Temporizador ejecutado ahora');
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo probar', true);
+      }
+    }
+
+    async function testScheduleInline() {
+      const payload = readScheduleForm();
+      if (!payload) return;
+      try {
+        await sendAuthorized('/api/testSchedule', payload);
+        showToast('Temporizador simulado');
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo simular', true);
+      }
+    }
+
+    // Ajustes UI schedules
+    const modeSelect = document.getElementById('scheduleMode');
+    const intervalInput = document.getElementById('scheduleInterval');
+    const timeInput = document.getElementById('scheduleTime');
+    const scopeSelect = document.getElementById('scheduleScope');
+    const stationInput = document.getElementById('scheduleStation');
+    const groupInput = document.getElementById('scheduleGroup');
+    function refreshScheduleUI() {
+      if (!modeSelect || !intervalInput || !timeInput || !scopeSelect || !stationInput || !groupInput) return;
+      const mode = modeSelect.value;
+      const intervalWrap = intervalInput.closest('label');
+      const timeWrap = timeInput.closest('label');
+      intervalInput.style.display = mode === 'interval' ? '' : 'none';
+      intervalInput.disabled = mode !== 'interval';
+      if (intervalWrap) intervalWrap.style.display = mode === 'interval' ? '' : 'none';
+      timeInput.style.display = mode === 'daily' ? '' : 'none';
+      timeInput.disabled = mode !== 'daily';
+      if (timeWrap) timeWrap.style.display = mode === 'daily' ? '' : 'none';
+      const scope = scopeSelect.value;
+      const needsStation = scope === 'station' || scope === 'group';
+      const needsGroup = scope === 'group';
+      const stationWrap = stationInput.closest('label');
+      const groupWrap = groupInput.closest('label');
+      stationInput.style.display = needsStation ? '' : 'none';
+      stationInput.disabled = !needsStation;
+      if (stationWrap) stationWrap.style.display = needsStation ? '' : 'none';
+      groupInput.style.display = needsGroup ? '' : 'none';
+      groupInput.disabled = !needsGroup;
+      if (groupWrap) groupWrap.style.display = needsGroup ? '' : 'none';
+    }
+    if (modeSelect) {
+      modeSelect.addEventListener('change', refreshScheduleUI);
+    }
+    if (scopeSelect) {
+      scopeSelect.addEventListener('change', refreshScheduleUI);
+    }
+    refreshScheduleUI();
+
+    function getStationLines(station) {
+      const meta = stationMeta[station] || {};
+      if (Array.isArray(meta.lines) && meta.lines.length) {
+        return meta.lines.map(line => ({
+          name: line.name || '',
+          color: line.color || '#ffd159'
+        }));
+      }
+      if (meta.lineName) {
+        return [{ name: meta.lineName, color: meta.color || '#ffd159' }];
+      }
+      return [];
+    }
+
+    function renderLineEditor() {
+      const linksList = document.getElementById('manualLinks');
+      const linkTarget = document.getElementById('linkTarget');
+      const linkMode = document.getElementById('linkMode');
+      const linkLineSelect = document.getElementById('linkLineSelect');
+      const linkLineLabel = document.getElementById('linkLineLabel');
+      const linkColorInput = document.getElementById('linkColor');
+      const lineSelectGroup = document.getElementById('lineSelectGroup');
+      const manualGroup = document.getElementById('manualGroup');
+      const linesList = document.getElementById('linesList');
+      const nameInput = document.getElementById('newLineName');
+      const colorInput = document.getElementById('newLineColor');
+      linesList.innerHTML = '';
+      linksList.innerHTML = '';
+      if (!selectedStation || !groupsCache[selectedStation]) {
+        nameInput.value = '';
+        nameInput.disabled = true;
+        colorInput.disabled = true;
+        linkTarget.disabled = true;
+        if (linkMode) {
+          linkMode.value = 'manual';
+          linkMode.disabled = true;
+        }
+        linkLineSelect.disabled = true;
+        linkLineLabel.disabled = true;
+        linkColorInput.disabled = true;
+        if (lineSelectGroup) lineSelectGroup.classList.add('hidden');
+        if (manualGroup) manualGroup.classList.add('hidden');
+        linkLineSelect.innerHTML = '<option>--</option>';
+        linesList.innerHTML = '<li>Selecciona una estación</li>';
+        linksList.innerHTML = '<li>Selecciona una estación</li>';
+        return;
+      }
+      nameInput.disabled = false;
+      colorInput.disabled = false;
+      linkTarget.disabled = false;
+      if (linkMode) linkMode.disabled = false;
+      linkLineSelect.disabled = false;
+      linkLineLabel.disabled = false;
+      linkColorInput.disabled = false;
+      if (manualGroup) manualGroup.classList.remove('hidden');
+      const lines = getStationLines(selectedStation);
+      configureLinkControls(lines);
+      if (!lines.length) {
+        linesList.innerHTML = '<li>Sin líneas asignadas</li>';
+      } else {
+        lines.forEach((line, index) => {
+          const li = document.createElement('li');
+          const info = document.createElement('div');
+          info.className = 'link-pill';
+          info.innerHTML = `<span class="link-dot" style="background:${line.color};"></span><span>${line.name || '(Sin nombre)'}</span>`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Eliminar';
+          btn.className = 'off';
+          btn.onclick = () => removeLineAt(index);
+          li.appendChild(info);
+          li.appendChild(btn);
+          linesList.appendChild(li);
+        });
+      }
+
+      const meta = stationMeta[selectedStation] || {};
+      const links = meta.manualLinks || [];
+      const styleMap = meta.linkStyles || {};
+      if (!links.length) {
+        const li = document.createElement('li');
+        li.textContent = 'Sin enlaces manuales';
+        linksList.appendChild(li);
+      } else {
+        links.forEach(link => {
+          const li = document.createElement('li');
+          const style = styleMap[link] || {};
+          const displayLine = style.line || 'Manual';
+          const color = style.color || '#ffd159';
+          const pill = document.createElement('div');
+          pill.className = 'link-pill';
+          pill.innerHTML = `<span class="link-dot" style="background:${color};"></span><span>${link}</span><small>${displayLine}</small>`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Eliminar';
+          btn.className = 'off';
+          btn.onclick = () => removeManualLink(link);
+          li.appendChild(pill);
+          li.appendChild(btn);
+          linksList.appendChild(li);
+        });
+      }
+    }
+
+    function configureLinkControls(lines) {
+      const modeSelect = document.getElementById('linkMode');
+      const lineSelect = document.getElementById('linkLineSelect');
+      const labelInput = document.getElementById('linkLineLabel');
+      const colorInput = document.getElementById('linkColor');
+      if (!modeSelect || !lineSelect || !labelInput || !colorInput) return;
+      const prevMode = modeSelect.value || 'line';
+      lastLineOptions = Array.isArray(lines) ? lines.slice() : [];
+      lineSelect.innerHTML = '';
+      const lineOption = modeSelect.querySelector('option[value="line"]');
+      if (lastLineOptions.length) {
+        lastLineOptions.forEach(line => {
+          const opt = document.createElement('option');
+          opt.value = line.name || '';
+          opt.textContent = line.name || '(Sin nombre)';
+          lineSelect.appendChild(opt);
+        });
+        lineSelect.disabled = false;
+        if (lineOption) lineOption.disabled = false;
+        if (!lineSelect.value && lastLineOptions[0]) {
+          lineSelect.value = lastLineOptions[0].name || '';
+        }
+        if (prevMode === 'manual') {
+          modeSelect.value = 'manual';
+        } else if (!modeSelect.value || modeSelect.value === 'line') {
+          modeSelect.value = 'line';
+        }
+      } else {
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Sin líneas';
+        lineSelect.appendChild(placeholder);
+        lineSelect.disabled = true;
+        if (lineOption) lineOption.disabled = true;
+        modeSelect.value = 'manual';
+      }
+      updateLinkModeUI();
+    }
+
+    function updateLinkModeUI() {
+      const modeSelect = document.getElementById('linkMode');
+      const lineSelect = document.getElementById('linkLineSelect');
+      const manualLabel = document.getElementById('linkLineLabel');
+      const colorInput = document.getElementById('linkColor');
+      const lineGroup = document.getElementById('lineSelectGroup');
+      const manualGroup = document.getElementById('manualGroup');
+      if (!modeSelect || !lineSelect || !manualLabel || !colorInput) return;
+      const allowLines = lastLineOptions.length > 0 && !lineSelect.disabled;
+      if (modeSelect.value === 'line' && allowLines) {
+        if (lineGroup) lineGroup.classList.remove('hidden');
+        if (manualGroup) manualGroup.classList.add('hidden');
+        manualLabel.disabled = true;
+        colorInput.disabled = true;
+        const selected = lineSelect.value;
+        const found = lastLineOptions.find(line => line.name === selected);
+        if (found && found.color) {
+          colorInput.value = found.color;
+        }
+      } else {
+        modeSelect.value = 'manual';
+        if (lineGroup) lineGroup.classList.add('hidden');
+        if (manualGroup) manualGroup.classList.remove('hidden');
+        manualLabel.disabled = false;
+        colorInput.disabled = false;
+      }
+    }
+
+    function populateLinkTargets(stations) {
+      const select = document.getElementById('linkTarget');
+      select.innerHTML = '';
+      stations.forEach(station => {
+        if (station === selectedStation) return;
+        const option = document.createElement('option');
+        option.value = station;
+        option.textContent = station;
+        select.appendChild(option);
+      });
+    }
+
+    window.addLine = async () => {
+      if (!selectedStation) return;
+      const name = document.getElementById('newLineName').value.trim();
+      const color = document.getElementById('newLineColor').value || '#ffd159';
+      if (!name) return;
+      const lines = getStationLines(selectedStation);
+      lines.push({ name, color });
+      try {
+        await sendAuthorized('/api/setStationLine', { stationId: selectedStation, lines });
+        document.getElementById('newLineName').value = '';
+        showToast('Línea añadida');
+        loadData();
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    window.removeLineAt = async (index) => {
+      if (!selectedStation) return;
+      const lines = getStationLines(selectedStation);
+      if (index < 0 || index >= lines.length) return;
+      lines.splice(index, 1);
+      try {
+        await sendAuthorized('/api/setStationLine', { stationId: selectedStation, lines });
+        showToast('Línea eliminada');
+        loadData();
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    window.addManualLink = async () => {
+      if (!selectedStation) return;
+      const target = document.getElementById('linkTarget').value;
+      const modeSelect = document.getElementById('linkMode');
+      const lineSelect = document.getElementById('linkLineSelect');
+      const lineLabel = document.getElementById('linkLineLabel');
+      const linkColor = document.getElementById('linkColor');
+      if (!target || target === selectedStation) return;
+      const mode = modeSelect ? modeSelect.value : 'manual';
+      let lineName = '';
+      let color = '#ffd159';
+      if (mode === 'line') {
+        if (!lastLineOptions.length || !lineSelect || lineSelect.disabled) {
+          showToast('No hay líneas disponibles', true);
+          return;
+        }
+        lineName = lineSelect.value;
+        if (!lineName) {
+          showToast('Selecciona una línea', true);
+          return;
+        }
+        const found = lastLineOptions.find(line => line.name === lineName);
+        color = (found && found.color) ? found.color : '#ffd159';
+      } else {
+        lineName = lineLabel ? lineLabel.value.trim() : '';
+        if (!lineName) {
+          showToast('Escribe un nombre para el enlace', true);
+          return;
+        }
+        color = linkColor ? (linkColor.value || '#ffd159') : '#ffd159';
+      }
+      try {
+        await sendAuthorized('/api/addStationLink', {
+          stationId: selectedStation,
+          targetId: target,
+          lineName,
+          color
+        });
+        showToast('Enlace añadido');
+        if (mode !== 'line' && lineLabel) {
+          lineLabel.value = '';
+        }
+        loadData();
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    window.removeManualLink = async (target) => {
+      if (!selectedStation) return;
+      try {
+        await sendAuthorized('/api/removeStationLink', { stationId: selectedStation, targetId: target });
+        showToast('Enlace eliminado');
+        loadData();
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    window.quickAction = async (mode) => {
+      if (!selectedStation) { showToast('Selecciona una estación', true); return; }
+      const intensity = Number(document.getElementById('bulkIntensity').value || 15);
+      try {
+        await sendAuthorized('/api/stationAction', { stationId: selectedStation, action: mode, intensity });
+        showToast('Acción aplicada');
+        loadData();
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    function renderMaintenanceStatus() {
+      const status = document.getElementById('maintenanceStatus');
+      const noteInput = document.getElementById('maintenanceNote');
+      if (!status || !noteInput) return;
+      if (!selectedStation || !stationMeta[selectedStation]) {
+        status.textContent = 'Selecciona una estación.';
+        noteInput.value = '';
+        noteInput.disabled = true;
+        return;
+      }
+      const meta = stationMeta[selectedStation];
+      noteInput.disabled = false;
+      noteInput.value = meta.maintenanceNote || '';
+      const maintenanceActive = !!meta.maintenance;
+      const since = meta.maintenanceSince ? new Date(meta.maintenanceSince).toLocaleString() : '';
+      status.textContent = maintenanceActive ? `Mantenimiento activo${since ? ' desde ' + since : ''}` : 'Operativa';
+    }
+
+    window.setMaintenance = async (active) => {
+      if (!selectedStation) { showToast('Selecciona una estación', true); return; }
+      const note = document.getElementById('maintenanceNote') ? document.getElementById('maintenanceNote').value || '' : '';
+      try {
+        await sendAuthorized('/api/setMaintenance', { stationId: selectedStation, active, note });
+        showToast(active ? 'Mantenimiento activado' : 'Mantenimiento desactivado');
+        loadData();
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo actualizar mantenimiento', true);
+      }
+    };
+
+    function centerOnSelected() {
+      if (!selectedStation || !mapCanvas) {
+        showToast('Selecciona una estación', true);
+        return;
+      }
+      const node = mapNodes[selectedStation];
+      if (!node) {
+        showToast('Sin datos de posición', true);
+        return;
+      }
+      const targetX = node.x * mapState.scale;
+      const targetY = node.y * mapState.scale;
+      mapState.translateX = (mapCanvas.width / 2) - targetX;
+      mapState.translateY = (mapCanvas.height / 2) - targetY;
+      renderMap();
+    }
+
+    function buildMapGeometry(blocks) {
+      const totals = {};
+      const componentsRaw = {};
+      blocks.forEach(block => {
+        if (!block.stationId || !block.groupId) return;
+        const key = block.stationId;
+        if (!totals[key]) {
+          totals[key] = { x:0, z:0, count:0 };
+        }
+        totals[key].x += block.x;
+        totals[key].z += block.z;
+        totals[key].count += 1;
+        if (!componentsRaw[key]) componentsRaw[key] = [];
+        componentsRaw[key].push({
+          worldX: block.x,
+          worldZ: block.z,
+          type: block.blockType,
+          groupId: block.groupId
+        });
+      });
+      const worldNodes = {};
+      const xs = [];
+      const zs = [];
+      const metaEntries = stationMeta || {};
+      const stationNames = new Set([...Object.keys(totals), ...Object.keys(metaEntries)]);
+      stationNames.forEach(station => {
+        const meta = metaEntries[station];
+        let worldX = meta && meta.manualX != null ? meta.manualX : null;
+        let worldZ = meta && meta.manualZ != null ? meta.manualZ : null;
+        if (worldX == null || worldZ == null) {
+          const info = totals[station];
+          if (!info || info.count === 0) return;
+          worldX = info.x / info.count;
+          worldZ = info.z / info.count;
+        }
+        worldNodes[station] = { worldX, worldZ };
+        xs.push(worldX);
+        zs.push(worldZ);
+      });
+      if (!xs.length) {
+        mapNodes = {};
+        mapWorldNodes = {};
+        mapSegments = [];
+        stationComponents = {};
+        stationComponentsRaw = {};
+        return;
+      }
+      const minX = Math.min(...xs);
+      const maxX = Math.max(...xs);
+      const minZ = Math.min(...zs);
+      const maxZ = Math.max(...zs);
+      const padding = 40;
+      const width = Math.max(1, maxX - minX);
+      const height = Math.max(1, maxZ - minZ);
+      const canvasWidth = mapCanvas ? mapCanvas.width : 800;
+      const canvasHeight = mapCanvas ? mapCanvas.height : 600;
+      const scaleX = (canvasWidth - padding * 2) / width;
+      const scaleZ = (canvasHeight - padding * 2) / height;
+
+      const nodes = {};
+      Object.entries(worldNodes).forEach(([station, pos]) => {
+        nodes[station] = {
+          x: padding + (pos.worldX - minX) * scaleX,
+          y: padding + (pos.worldZ - minZ) * scaleZ
+        };
+      });
+
+      const projectedComponents = {};
+      Object.entries(componentsRaw).forEach(([station, list]) => {
+        projectedComponents[station] = list.map(block => ({
+          x: padding + (block.worldX - minX) * scaleX,
+          y: padding + (block.worldZ - minZ) * scaleZ,
+          type: block.type,
+          groupId: block.groupId
+        }));
+      });
+
+      mapNodes = nodes;
+      mapWorldNodes = worldNodes;
+      stationComponents = projectedComponents;
+      stationComponentsRaw = componentsRaw;
+      mapSegments = buildLineSegments(nodes);
+    }
+
+    function buildLineSegments(nodes) {
+      const segments = [];
+      const added = new Set();
+      const lineGroups = {};
+      Object.entries(stationMeta || {}).forEach(([station, meta]) => {
+        if (!nodes[station]) return;
+        const lines = getStationLines(station);
+        const defaultColor = lines.length ? lines[0].color : (meta.color || '#ffd159');
+        const links = meta.manualLinks || [];
+        const styleMap = meta.linkStyles || {};
+        links.forEach(target => {
+          if (!nodes[target]) return;
+          const key = [station, target].sort().join('|');
+          if (added.has(key)) return;
+          added.add(key);
+          const style = styleMap[target] || {};
+          const segColor = style.color || defaultColor;
+          segments.push({
+            a: station,
+            b: target,
+            color: segColor,
+            kind: 'manual',
+            dir: orientationForPair(station, target),
+            width: 3.4
+          });
+        });
+        lines.forEach(line => {
+          if (!line.name) return;
+          const lineKey = line.name.trim();
+          if (!lineGroups[lineKey]) lineGroups[lineKey] = [];
+          lineGroups[lineKey].push({ station, color: line.color || '#ffd159' });
+        });
+      });
+      Object.values(lineGroups).forEach(entries => {
+        if (entries.length < 2) return;
+        entries.sort((a,b) => {
+          const nodeA = nodes[a.station];
+          const nodeB = nodes[b.station];
+          const ax = nodeA ? nodeA.x : 0;
+          const bx = nodeB ? nodeB.x : 0;
+          return ax - bx;
+        });
+        for (let i = 0; i < entries.length - 1; i++) {
+          const key = [entries[i].station, entries[i+1].station].sort().join('|');
+          if (added.has(key)) continue;
+          added.add(key);
+          segments.push({
+            a: entries[i].station,
+            b: entries[i + 1].station,
+            color: entries[i].color,
+            kind: 'line',
+            dir: orientationForPair(entries[i].station, entries[i + 1].station),
+            width: 2.8
+          });
+        }
+      });
+      return segments;
+    }
+
+    function orientationForPair(a, b) {
+      const key = [a, b].sort().join('|');
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        hash = (hash * 31 + key.charCodeAt(i)) & 0xffffffff;
+      }
+      return (hash & 1) === 0 ? 1 : -1;
+    }
+
+    function setupMapInteractions() {
+      mapCanvas = document.getElementById('mapCanvas');
+      mapCanvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const rect = mapCanvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const zoom = e.deltaY < 0 ? 1.1 : 0.9;
+        const newScale = Math.min(5, Math.max(0.5, mapState.scale * zoom));
+        const worldX = (px - mapState.translateX) / mapState.scale;
+        const worldY = (py - mapState.translateY) / mapState.scale;
+        mapState.scale = newScale;
+        mapState.translateX = px - worldX * newScale;
+        mapState.translateY = py - worldY * newScale;
+        renderMap();
+      }, { passive:false });
+      mapCanvas.addEventListener('mousedown', e => {
+        mapState.dragging = true;
+        mapState.lastX = e.clientX;
+        mapState.lastY = e.clientY;
+      });
+      window.addEventListener('mouseup', () => mapState.dragging = false);
+      window.addEventListener('mousemove', e => {
+        if (!mapState.dragging) return;
+        mapState.translateX += e.clientX - mapState.lastX;
+        mapState.translateY += e.clientY - mapState.lastY;
+        mapState.lastX = e.clientX;
+        mapState.lastY = e.clientY;
+        renderMap();
+      });
+      mapCanvas.addEventListener('dblclick', () => {
+        mapState.scale = 1;
+        mapState.translateX = 0;
+        mapState.translateY = 0;
+        renderMap();
+      });
+      mapCanvas.addEventListener('click', e => {
+        const target = pickStationAt(e.offsetX, e.offsetY);
+        if (target) selectStation(target);
+      });
+    }
+
+    function screenToWorld(x, y) {
+      return {
+        x: (x - mapState.translateX) / mapState.scale,
+        y: (y - mapState.translateY) / mapState.scale
+      };
+    }
+
+    function pickStationAt(x, y) {
+      const world = screenToWorld(x, y);
+      let found = null;
+      let best = 12;
+      Object.entries(mapNodes || {}).forEach(([station, pos]) => {
+        const dist = Math.hypot(world.x - pos.x, world.y - pos.y);
+        if (dist < best) {
+          best = dist;
+          found = station;
+        }
+      });
+      return found;
+    }
+
+    function renderMap() {
+      if (!mapCanvas) return;
+      const ctx = mapCanvas.getContext('2d');
+      ctx.save();
+      ctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+      ctx.translate(mapState.translateX, mapState.translateY);
+      ctx.scale(mapState.scale, mapState.scale);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      mapSegments.forEach(seg => {
+        const a = mapNodes[seg.a];
+        const b = mapNodes[seg.b];
+        if (!a || !b) return;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const distance = Math.hypot(dx, dy);
+        const normalX = distance === 0 ? 0 : -dy / distance;
+        const normalY = distance === 0 ? 0 : dx / distance;
+        const midX = (a.x + b.x) / 2;
+        const midY = (a.y + b.y) / 2;
+        const strength = (seg.kind === 'manual' ? 0.35 : 0.2) * (seg.dir || 1);
+        const offset = distance * strength;
+        const controlX = midX + normalX * offset;
+        const controlY = midY + normalY * offset;
+        ctx.strokeStyle = seg.color || '#ffd159';
+        ctx.lineWidth = seg.width || 3;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        if (distance > 0.5) {
+          ctx.quadraticCurveTo(controlX, controlY, b.x, b.y);
+        } else {
+          ctx.lineTo(b.x, b.y);
+        }
+        ctx.stroke();
+      });
+      if (selectedStation && stationComponents[selectedStation]) {
+        stationComponents[selectedStation].forEach(item => {
+          ctx.fillStyle = item.type === 'light' ? '#ffd159' : '#f85149';
+          ctx.beginPath();
+          ctx.arc(item.x, item.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      Object.entries(mapNodes).forEach(([station, pos]) => {
+        const lines = getStationLines(station);
+        const meta = stationMeta[station] || {};
+        const circleColor = meta.maintenance ? '#da3633' : (lines.length ? lines[0].color : (meta.color || '#ffd159'));
+        ctx.fillStyle = circleColor;
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, station === selectedStation ? 7 : 5, 0, Math.PI * 2);
+        ctx.fill();
+        if (station === selectedStation) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        const theme = document.documentElement.dataset.theme === 'light' ? '#1c1f26' : '#e6edf3';
+        ctx.fillStyle = theme;
+        ctx.font = '12px Inter';
+        ctx.fillText(station, pos.x + 8, pos.y - 8);
+        if (lines.length) {
+          lines.slice(0, 3).forEach((line, idx) => {
+            ctx.fillStyle = line.color || '#ffd159';
+            ctx.fillRect(pos.x + idx * 8, pos.y + 6, 6, 6);
+          });
+        }
+      });
+      ctx.restore();
+    }
+
+    function showToast(message, danger) {
+      toast.textContent = message;
+      toast.style.borderColor = danger ? 'var(--accent-danger)' : 'var(--border)';
+      toast.classList.add('visible');
+      setTimeout(() => toast.classList.remove('visible'), 2000);
+    }
+
+    function showLog(message) {
+      if (!logPanel) return;
+      const time = new Date().toLocaleTimeString();
+      const entry = document.createElement('div');
+      entry.textContent = `[${time}] ${message}`;
+      logPanel.appendChild(entry);
+      if (!logPanel.classList.contains('visible')) {
+        logPanel.classList.add('visible');
+      }
+    }
+
+    function openMapOverlay() {
+      const overlay = document.getElementById('mapOverlay');
+      if (overlay) overlay.classList.remove('hidden');
+      mapCanvas = document.getElementById('mapCanvas');
+      setupMapInteractions();
+      resizeMapCanvas();
+      renderMap();
+    }
+
+    function closeMapOverlay() {
+      const overlay = document.getElementById('mapOverlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    async function ensureWorldReady() {
+      try {
+        const res = await fetch('/api/status');
+        if (!res.ok) return true; // fallback
+        const data = await res.json();
+        if (data && data.worldLoaded === false) {
+          hideSplash();
+          showLogin();
+          reportFatal('No hay mundo/servidor cargado. Entra a un mundo antes de usar el panel.');
+          return false;
+        }
+      } catch (err) {
+        console.error(err);
+      }
+      return true;
+    }
+
+    window.addEventListener('load', async () => {
+      mapCanvas = document.getElementById('mapCanvas');
+      setupMapInteractions();
+      resizeMapCanvas();
+      const ready = await ensureWorldReady();
+      if (!ready) return;
+      if (!authToken) {
+        hideSplash();
+        showLogin();
+      } else {
+        document.getElementById('userStatus').textContent = 'Sesión restaurada';
+        showSplash();
+        startDataLoop();
+      }
+    });
+
+    function resizeMapCanvas() {
+      if (!mapCanvas) return;
+      const container = mapCanvas.parentElement;
+      if (!container) return;
+      const deviceRatio = window.devicePixelRatio || 1;
+      const width = Math.max(500, Math.floor(container.clientWidth));
+      const height = Math.max(350, Math.floor(width * 0.65));
+      mapCanvas.style.width = `${width}px`;
+      mapCanvas.style.height = `${height}px`;
+      mapCanvas.width = Math.floor(width * deviceRatio);
+      mapCanvas.height = Math.floor(height * deviceRatio);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeMapCanvas();
+      renderMap();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "particle": "metromadrid:block/metro_redstone_unconfigured",
+    "all": "metromadrid:block/metro_redstone_unconfigured"
+  }
+}

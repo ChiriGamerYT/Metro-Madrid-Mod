@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "panel": "metromadrid:block/light_panel_panel_unconfigured_anim",
+    "edge": "metromadrid:block/light_panel_bottom_unconfigured_anim",
+    "particle": "metromadrid:block/light_panel_panel_unconfigured_anim"
+  },
+  "elements": [
+    {
+      "from": [3.5, 15, 0],
+      "to": [12.5, 16, 16],
+      "faces": {
+        "up":    { "texture": "#panel", "uv": [0, 0, 16, 16] },
+        "down":  { "texture": "#edge",  "uv": [0, 0, 16, 16] },
+        "north": { "texture": "#panel", "uv": [0, 0, 16, 1] },
+        "south": { "texture": "#panel", "uv": [0, 0, 16, 1] },
+        "west":  { "texture": "#panel", "uv": [0, 0, 16, 1] },
+        "east":  { "texture": "#panel", "uv": [0, 0, 16, 1] }
+      }
+    }
+  ]
+}

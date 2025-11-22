@@ -1,0 +1,8 @@
+{
+  "parent": "metromadrid:block/light_block",
+  "textures": {
+    "panel": "metromadrid:block/light_panel_panel_unconfigured_anim",
+    "edge": "metromadrid:block/light_panel_bottom_unconfigured_anim",
+    "particle": "metromadrid:block/light_panel_panel"
+  }
+}

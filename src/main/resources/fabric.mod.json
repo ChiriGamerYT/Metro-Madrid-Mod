@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "metromadrid",
+  "version": "${version}",
+  "name": "Metro Madrid",
+  "description": "Sistema de control de luces y redstone por estaciones y grupos, inspirado en Metro de Madrid.",
+  "authors": [
+    "Sergio"
+  ],
+  "contact": {
+    "sources": ""
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.chiridev.metro.MetroMadridMod"
+    ],
+    "client": [
+      "com.chiridev.metro.MetroMadridClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.24",
+    "minecraft": "1.20.1",
+    "fabric-api": "*"
+  }
+}

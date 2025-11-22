@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "visual_state=unconfigured": { "model": "metromadrid:block/metro_redstone_unconfigured" },
+    "visual_state=off":          { "model": "metromadrid:block/metro_redstone_off" },
+    "visual_state=on":           { "model": "metromadrid:block/metro_redstone_on" }
+  }
+}
