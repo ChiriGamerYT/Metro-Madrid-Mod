@@ -215,9 +215,7 @@ public class LightBlockEntity extends BlockEntity {
             if (level.getBlockState(worldPosition).getValue(BaseLightBlock.VISUAL_STATE) != BaseLightBlock.VisualState.UNCONFIGURED) {
                 updateVisualStateFromData();
             }
-            if (!level.isClientSide) {
-                BlockTracker.remove(this);
-            }
+            BlockTracker.updateLight(this);
             return;
         }
 

@@ -1,0 +1,19 @@
+{
+  "gridColumns": "repeat(4, minmax(240px, 1fr))",
+  "gridRowMin": "minmax(240px, auto)",
+  "gridGap": "0.8rem",
+  "cardRadius": "16px",
+  "cardPadding": "16px",
+  "sections": {
+    "stations":   { "order": 1, "gridColumn": "1 / 2", "gridRow": "1 / 3", "minHeight": "200px" },
+    "mapCard":    { "order": 2, "gridColumn": "4 / 5", "gridRow": "1 / 2", "minHeight": "200px" },
+    "groups":     { "order": 3, "gridColumn": "2 / 3", "gridRow": "1 / 3", "minHeight": "200px" },
+    "control":    { "order": 4, "gridColumn": "3 / 4", "gridRow": "1 / 2", "minHeight": "200px" },
+    "lineEditor": { "order": 5, "gridColumn": "3 / 5", "gridRow": "2 / 3", "minHeight": "200px" },
+    "alerts":     { "order": 6, "gridColumn": "1 / 2", "gridRow": "3 / 4", "minHeight": "200px" },
+    "logs":       { "order": 7, "gridColumn": "2 / 3", "gridRow": "3 / 4", "minHeight": "200px" },
+    "components": { "order": 8, "gridColumn": "3 / 5", "gridRow": "3 / 4", "minHeight": "200px" },
+    "schedules":  { "order": 9, "gridColumn": "1 / 5", "gridRow": "4 / 5" },
+    "diagnostics":{ "order": 10, "gridColumn": "1 / 5", "gridRow": "5 / 6" }
+  }
+}

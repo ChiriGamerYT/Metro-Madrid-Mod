@@ -1,5 +1,6 @@
 package com.chiridev.metro.group;
 
+import com.chiridev.metro.web.BlockTracker;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -149,6 +150,12 @@ public class GroupManager {
                     issues.add(issue("info", stationId, "Enlace huérfano", "El enlace apunta a " + link + " que no existe."));
                 }
             }
+        });
+
+        BlockTracker.getUnconfiguredBlocks().forEach(block -> {
+            String coords = block.x() + "," + block.y() + "," + block.z();
+            String detail = "Bloque " + block.blockType() + " sin estación/grupo en " + block.dimension() + " @ " + coords;
+            issues.add(issue("warning", "SIN_CONFIG", "Bloque sin configurar", detail));
         });
 
         result.put("generatedAt", now);
@@ -468,6 +475,10 @@ public class GroupManager {
                     .append(net.minecraft.network.chat.Component.translatable("message.metromadrid.metro_customizer.assigned_light", stationId, groupId)));
         } else if (be instanceof com.chiridev.metro.blockentity.RedstoneBlockEntity redstone) {
             redstone.setStationAndGroup(stationId, groupId);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.metromadrid.prefix")
+                    .append(net.minecraft.network.chat.Component.translatable("message.metromadrid.metro_customizer.assigned_redstone", stationId, groupId)));
+        } else if (be instanceof com.chiridev.metro.blockentity.OperatorButtonBlockEntity button) {
+            button.setStationAndGroup(stationId, groupId);
             player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.metromadrid.prefix")
                     .append(net.minecraft.network.chat.Component.translatable("message.metromadrid.metro_customizer.assigned_redstone", stationId, groupId)));
         } else {

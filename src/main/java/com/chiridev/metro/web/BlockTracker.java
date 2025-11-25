@@ -1,6 +1,7 @@
 package com.chiridev.metro.web;
 
 import com.chiridev.metro.blockentity.LightBlockEntity;
+import com.chiridev.metro.blockentity.OperatorButtonBlockEntity;
 import com.chiridev.metro.blockentity.RedstoneBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -14,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class BlockTracker {
 
     private static final Map<BlockKey, BlockSnapshot> BLOCKS = new ConcurrentHashMap<>();
+    private static final Map<BlockKey, UnconfiguredSnapshot> UNCONFIGURED = new ConcurrentHashMap<>();
 
     private BlockTracker() {
     }
@@ -22,24 +24,42 @@ public final class BlockTracker {
         if (be.getLevel() == null || be.getLevel().isClientSide()) {
             return;
         }
+        BlockKey key = BlockKey.of(be.getLevel(), be.getBlockPos());
         if (be.getStationId().isEmpty() || be.getGroupId().isEmpty()) {
-            remove(be);
+            BLOCKS.remove(key);
+            UNCONFIGURED.put(key, UnconfiguredSnapshot.from("light", be.getLevel(), be.getBlockPos()));
             return;
         }
+        UNCONFIGURED.remove(key);
         BlockSnapshot snapshot = BlockSnapshot.fromLight(be);
-        BLOCKS.put(BlockKey.of(be.getLevel(), be.getBlockPos()), snapshot);
+        BLOCKS.put(key, snapshot);
     }
 
     public static void updateRedstone(RedstoneBlockEntity be) {
         if (be.getLevel() == null || be.getLevel().isClientSide()) {
             return;
         }
+        BlockKey key = BlockKey.of(be.getLevel(), be.getBlockPos());
         if (be.getStationId().isEmpty() || be.getGroupId().isEmpty()) {
-            remove(be);
+            BLOCKS.remove(key);
+            UNCONFIGURED.put(key, UnconfiguredSnapshot.from("redstone", be.getLevel(), be.getBlockPos()));
             return;
         }
+        UNCONFIGURED.remove(key);
         BlockSnapshot snapshot = BlockSnapshot.fromRedstone(be);
-        BLOCKS.put(BlockKey.of(be.getLevel(), be.getBlockPos()), snapshot);
+        BLOCKS.put(key, snapshot);
+    }
+
+    public static void updateButton(OperatorButtonBlockEntity be) {
+        if (be.getLevel() == null || be.getLevel().isClientSide()) {
+            return;
+        }
+        BlockKey key = BlockKey.of(be.getLevel(), be.getBlockPos());
+        if (be.isConfigured()) {
+            UNCONFIGURED.remove(key);
+        } else {
+            UNCONFIGURED.put(key, UnconfiguredSnapshot.from("button", be.getLevel(), be.getBlockPos()));
+        }
     }
 
     public static void remove(BlockEntity be) {
@@ -47,11 +67,17 @@ public final class BlockTracker {
         if (level == null || level.isClientSide()) {
             return;
         }
-        BLOCKS.remove(BlockKey.of(level, be.getBlockPos()));
+        BlockKey key = BlockKey.of(level, be.getBlockPos());
+        BLOCKS.remove(key);
+        UNCONFIGURED.remove(key);
     }
 
     public static Collection<BlockSnapshot> getBlocks() {
         return new ArrayList<>(BLOCKS.values());
+    }
+
+    public static Collection<UnconfiguredSnapshot> getUnconfiguredBlocks() {
+        return new ArrayList<>(UNCONFIGURED.values());
     }
 
     public static void clear() {
@@ -107,6 +133,24 @@ public final class BlockTracker {
                     be.isForcedState(),
                     15,
                     be.isEnabled()
+            );
+        }
+    }
+
+    public record UnconfiguredSnapshot(
+            String blockType,
+            String dimension,
+            int x,
+            int y,
+            int z
+    ) {
+        private static UnconfiguredSnapshot from(String type, Level level, BlockPos pos) {
+            return new UnconfiguredSnapshot(
+                    type,
+                    level.dimension().location().toString(),
+                    pos.getX(),
+                    pos.getY(),
+                    pos.getZ()
             );
         }
     }

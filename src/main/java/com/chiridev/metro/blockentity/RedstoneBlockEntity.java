@@ -161,9 +161,7 @@ public class RedstoneBlockEntity extends BlockEntity {
             if (forcedState) {
                 applyStateFromGroup(false, false);
             }
-            if (level != null && !level.isClientSide) {
-                BlockTracker.remove(this);
-            }
+            BlockTracker.updateRedstone(this);
             return;
         }
 

@@ -3,6 +3,7 @@ package com.chiridev.metro.registry;
 import com.chiridev.metro.MetroMadridMod;
 import com.chiridev.metro.block.BaseLightBlock;
 import com.chiridev.metro.block.RedstoneBlockControlled;
+import com.chiridev.metro.block.OperatorButtonBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -26,6 +27,13 @@ public class ModBlocks {
     public static final Block REDSTONE_BLOCK = registerBlock("redstone_block", () ->
             new RedstoneBlockControlled(BlockBehaviour.Properties.of()
                     .strength(1.0f))
+    );
+
+    public static final Block OPERATOR_BUTTON = registerBlock("operator_button", () ->
+            new OperatorButtonBlock(BlockBehaviour.Properties.of()
+                    .strength(1.0f)
+                    .noOcclusion()
+                    .lightLevel(state -> state.hasProperty(OperatorButtonBlock.LIT) && state.getValue(OperatorButtonBlock.LIT) ? 1 : 0))
     );
 
     private static Block registerBlock(String name, Supplier<Block> blockFactory) {

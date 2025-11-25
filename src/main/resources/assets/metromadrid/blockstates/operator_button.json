@@ -1,0 +1,27 @@
+{
+  "multipart": [
+    { "when": { "facing": "up", "axis_x": "false", "pressed": "false" }, "apply": { "model": "metromadrid:block/operator_button", "x": 180, "uvlock": true } },
+    { "when": { "facing": "up", "axis_x": "false", "pressed": "true" },  "apply": { "model": "metromadrid:block/operator_button_pressed", "x": 180, "uvlock": true } },
+
+    { "when": { "facing": "up", "axis_x": "true", "pressed": "false" },  "apply": { "model": "metromadrid:block/operator_button", "x": 180, "y": 90, "uvlock": true } },
+    { "when": { "facing": "up", "axis_x": "true", "pressed": "true" },   "apply": { "model": "metromadrid:block/operator_button_pressed", "x": 180, "y": 90, "uvlock": true } },
+
+    { "when": { "facing": "down", "axis_x": "false", "pressed": "false" }, "apply": { "model": "metromadrid:block/operator_button", "uvlock": true } },
+    { "when": { "facing": "down", "axis_x": "false", "pressed": "true" },  "apply": { "model": "metromadrid:block/operator_button_pressed", "uvlock": true } },
+
+    { "when": { "facing": "down", "axis_x": "true", "pressed": "false" },  "apply": { "model": "metromadrid:block/operator_button", "y": 90, "uvlock": true } },
+    { "when": { "facing": "down", "axis_x": "true", "pressed": "true" },   "apply": { "model": "metromadrid:block/operator_button_pressed", "y": 90, "uvlock": true } },
+
+    { "when": { "facing": "north", "pressed": "false" }, "apply": { "model": "metromadrid:block/operator_button", "x": 90, "y": 180, "uvlock": true } },
+    { "when": { "facing": "north", "pressed": "true" },  "apply": { "model": "metromadrid:block/operator_button_pressed", "x": 90, "y": 180, "uvlock": true } },
+
+    { "when": { "facing": "south", "pressed": "false" }, "apply": { "model": "metromadrid:block/operator_button", "x": 90, "uvlock": true } },
+    { "when": { "facing": "south", "pressed": "true" },  "apply": { "model": "metromadrid:block/operator_button_pressed", "x": 90, "uvlock": true } },
+
+    { "when": { "facing": "west", "pressed": "false" }, "apply": { "model": "metromadrid:block/operator_button", "x": 90, "y": 90, "uvlock": true } },
+    { "when": { "facing": "west", "pressed": "true" },  "apply": { "model": "metromadrid:block/operator_button_pressed", "x": 90, "y": 90, "uvlock": true } },
+
+    { "when": { "facing": "east", "pressed": "false" }, "apply": { "model": "metromadrid:block/operator_button", "x": 90, "y": 270, "uvlock": true } },
+    { "when": { "facing": "east", "pressed": "true" },  "apply": { "model": "metromadrid:block/operator_button_pressed", "x": 90, "y": 270, "uvlock": true } }
+  ]
+}

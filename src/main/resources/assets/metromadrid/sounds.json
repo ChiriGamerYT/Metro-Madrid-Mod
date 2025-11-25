@@ -1,0 +1,7 @@
+{
+  "card_accept": {
+    "sounds": [
+      { "name": "metromadrid:card_accept" }
+    ]
+  }
+}

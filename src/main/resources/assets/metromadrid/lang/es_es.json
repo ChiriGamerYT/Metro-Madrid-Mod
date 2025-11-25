@@ -49,9 +49,12 @@
   "gui.metromadrid.group_control.intensity": "Intensidad",
   "gui.metromadrid.group_control.apply": "Aplicar",
   "gui.metromadrid.group_control.disabled": "Grupo desactivado",
+  "message.metromadrid.operator_button.admin": "Botón de operador | Requiere tarjeta de operador",
 
   "item.metromadrid.metro_panel": "Tablet de Control Metro",
   "item.metromadrid.metro_customizer": "Configurador Metro",
+  "item.metromadrid.operator_key": "Llave operador | MMM",
+  "block.metromadrid.operator_button": "Botón operador | MMM",
   "block.metromadrid.light_block": "Bloque luz | MMM",
   "block.metromadrid.redstone_block": "Bloque redstone | MMM",
   "itemGroup.metromadrid.metro_tab": "Metro Madrid",

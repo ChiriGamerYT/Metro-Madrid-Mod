@@ -2,8 +2,10 @@ package com.chiridev.metro.item;
 
 import com.chiridev.metro.block.BaseLightBlock;
 import com.chiridev.metro.block.RedstoneBlockControlled;
+import com.chiridev.metro.block.OperatorButtonBlock;
 import com.chiridev.metro.blockentity.LightBlockEntity;
 import com.chiridev.metro.blockentity.RedstoneBlockEntity;
+import com.chiridev.metro.blockentity.OperatorButtonBlockEntity;
 import com.chiridev.metro.group.GroupManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -56,8 +58,9 @@ public class MetroCustomizerItem extends Item {
 
         boolean isLight = block instanceof BaseLightBlock;
         boolean isRedstone = block instanceof RedstoneBlockControlled;
+        boolean isButton = block instanceof OperatorButtonBlock;
 
-        if (!isLight && !isRedstone) {
+        if (!isLight && !isRedstone && !isButton) {
             sendMessage(player, "message.metromadrid.metro_customizer.not_compatible");
             return InteractionResult.PASS;
         }
@@ -80,6 +83,18 @@ public class MetroCustomizerItem extends Item {
             if (isRedstone && be instanceof RedstoneBlockEntity redstone) {
                 String station = redstone.getStationId();
                 String group = redstone.getGroupId();
+                if (station.isEmpty() || group.isEmpty()) {
+                    sendMessage(player, "message.metromadrid.metro_customizer.block_unconfigured");
+                    return InteractionResult.SUCCESS;
+                }
+                savePreset(stack, station, group);
+                sendMessage(player, "message.metromadrid.metro_customizer.preset_saved", station, group);
+                return InteractionResult.SUCCESS;
+            }
+
+            if (isButton && be instanceof OperatorButtonBlockEntity button) {
+                String station = button.getStationId();
+                String group = button.getGroupId();
                 if (station.isEmpty() || group.isEmpty()) {
                     sendMessage(player, "message.metromadrid.metro_customizer.block_unconfigured");
                     return InteractionResult.SUCCESS;
@@ -112,7 +127,7 @@ public class MetroCustomizerItem extends Item {
                         sendMessage(player, "message.metromadrid.metro_customizer.copy_info", light.getStationId(), light.getGroupId(), coords);
                     }
                 }
-                String type = isLight ? "light" : "redstone";
+                String type = isLight ? "light" : isRedstone ? "redstone" : "";
                 com.chiridev.metro.networking.Packets.openAssignBlockFor(serverPlayer, pos.asLong(), type);
                 sendMessage(player, "message.metromadrid.metro_customizer.open_assign");
             } else {
@@ -151,6 +166,12 @@ public class MetroCustomizerItem extends Item {
         if (isRedstone && be instanceof RedstoneBlockEntity redstone) {
             redstone.setStationAndGroup(station, group);
             sendMessage(player, "message.metromadrid.metro_customizer.assigned_redstone", station, group);
+            return InteractionResult.SUCCESS;
+        }
+
+        if (isButton && be instanceof OperatorButtonBlockEntity btn) {
+            btn.setStationAndGroup(station, group);
+            sendMessage(player, "message.metromadrid.metro_customizer.assigned_light", station, group);
             return InteractionResult.SUCCESS;
         }
 

@@ -39,15 +39,15 @@
     .user-status { font-size:0.85rem; color:var(--muted); }
     main {
       display:grid;
-      grid-template-columns:var(--grid-columns, repeat(auto-fit, minmax(420px, 1fr)));
-      grid-auto-rows:var(--grid-row-min, minmax(260px, auto));
-      gap:var(--grid-gap, 1.1rem);
+      grid-template-columns:var(--grid-columns, repeat(4, minmax(240px, 1fr)));
+      grid-auto-rows:var(--grid-row-min, minmax(240px, auto));
+      gap:var(--grid-gap, 0.8rem);
       padding:1rem 1.2rem 1.4rem;
       height:calc(100vh - 72px);
       box-sizing:border-box;
       overflow:auto;
     }
-    section { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--card-radius, 18px); padding:var(--card-padding, 1.15rem); display:flex; flex-direction:column; gap:0.75rem; box-shadow:0 25px 60px -35px var(--glow); animation:cardFade 0.4s ease; min-width:0; overflow:auto; }
+    section { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--card-radius, 16px); padding:var(--card-padding, 16px); display:flex; flex-direction:column; gap:0.75rem; box-shadow:0 25px 60px -35px var(--glow); animation:cardFade 0.4s ease; min-width:0; overflow:auto; }
     #map { overflow:hidden; }
     #stations, #groups, #lineEditor, #control, #components, #alerts { max-height: calc(100vh - 180px); }
     section h3 { margin:0; font-size:1rem; font-weight:600; display:flex; justify-content:space-between; align-items:center; }

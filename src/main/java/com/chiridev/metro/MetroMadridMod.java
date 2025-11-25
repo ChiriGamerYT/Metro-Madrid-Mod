@@ -10,6 +10,7 @@ import com.chiridev.metro.player.CreativeArmorManager;
 import com.chiridev.metro.registry.ModBlockEntities;
 import com.chiridev.metro.registry.ModBlocks;
 import com.chiridev.metro.registry.ModItems;
+import com.chiridev.metro.registry.ModSounds;
 import com.chiridev.metro.util.PermissionUtil;
 import com.chiridev.metro.web.BlockTracker;
 import com.chiridev.metro.web.WebServer;
@@ -47,6 +48,7 @@ public class MetroMadridMod implements ModInitializer {
         ModBlocks.registerModBlocks();
         ModBlockEntities.registerBlockEntities();
         ModItems.registerModItems();
+        ModSounds.register();
         Packets.registerServer();
         CreativeArmorManager.init();
         WebServer.start();
